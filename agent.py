@@ -55,17 +55,24 @@ def analyze_issue(issue: str, repo_path: str, verbose: bool = True) -> dict:
     client = anthropic.Anthropic()
     tools = RepoTools(repo_path)
     messages = [{"role": "user", "content": f"GitHub issue:\n\n{issue}"}]
-    stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "steps": 0}
+    stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "steps": 0,
+             "forced_final": False}
 
     for step in range(1, MAX_STEPS + 1):
         stats["steps"] = step
-        response = client.messages.create(
+        request = dict(
             model=MODEL,
             max_tokens=2048,
             system=SYSTEM_PROMPT,
             tools=TOOL_SCHEMAS + [SUBMIT_TOOL],
             messages=messages,
         )
+        # Last step: no more exploring. Force the model to hand in its best plan
+        # instead of ending with no answer at all.
+        if step == MAX_STEPS:
+            request["tool_choice"] = {"type": "tool", "name": "submit_fix_plan"}
+            stats["forced_final"] = True
+        response = client.messages.create(**request)
         stats["input_tokens"] += response.usage.input_tokens
         stats["output_tokens"] += response.usage.output_tokens
         messages.append({"role": "assistant", "content": response.content})
@@ -97,6 +104,10 @@ def analyze_issue(issue: str, repo_path: str, verbose: bool = True) -> dict:
                       file=sys.stderr)
             results.append({"type": "tool_result", "tool_use_id": block.id, "content": output})
 
+        # Warn the model one step before the end, so it can wrap up on its own.
+        if step == MAX_STEPS - 1:
+            results.append({"type": "text",
+                            "text": "Your next turn is the last one: call submit_fix_plan with your best answer."})
         messages.append({"role": "user", "content": results})
 
     return {"plan": None, "valid": False, "error": f"No plan after {MAX_STEPS} steps", **stats}

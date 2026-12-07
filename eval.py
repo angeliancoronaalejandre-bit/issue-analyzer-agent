@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-from agent import analyze_issue
+from agent import MODEL, analyze_issue
 
 PASS_THRESHOLD = 0.85
 
@@ -50,6 +50,7 @@ def score_case(case: dict, result: dict) -> dict:
         "predicted": sorted(predicted),
         "expected": sorted(expected),
         "confidence": plan.get("confidence_score"),
+        "forced_final": bool(result.get("forced_final")),
         "tool_calls": result.get("tool_calls", 0),
         "tokens": result.get("input_tokens", 0) + result.get("output_tokens", 0),
         "error": result.get("error"),
@@ -91,6 +92,7 @@ def main():
     n = len(rows)
     hit_rate = sum(r["hit"] for r in rows) / n
     summary = {
+        "model": MODEL,
         "cases": n,
         "file_hit_rate": round(hit_rate, 3),
         "avg_recall": round(sum(r["recall"] for r in rows) / n, 3),
@@ -98,15 +100,19 @@ def main():
         "schema_valid_rate": round(sum(r["valid_json"] for r in rows) / n, 3),
         "avg_tool_calls": round(sum(r["tool_calls"] for r in rows) / n, 1),
         "avg_tokens": round(sum(r["tokens"] for r in rows) / n),
+        "avg_seconds": round(sum(r["seconds"] for r in rows) / n, 1),
+        "forced_answers": sum(r["forced_final"] for r in rows),
         "passed_threshold": hit_rate >= PASS_THRESHOLD,
     }
 
-    print("\n=== Summary ===")
+    print(f"\n=== Summary ({MODEL}) ===")
     print(f"Found the right file:  {sum(r['hit'] for r in rows)}/{n} ({hit_rate:.0%})")
     print(f"Valid JSON:            {summary['schema_valid_rate']:.0%}")
     print(f"Avg precision:         {summary['avg_precision']:.0%}  (how many listed files were right)")
     print(f"Avg tool calls:        {summary['avg_tool_calls']}")
     print(f"Avg tokens per issue:  {summary['avg_tokens']:,}")
+    print(f"Avg seconds per issue: {summary['avg_seconds']}")
+    print(f"Forced last-step answers: {summary['forced_answers']}")
     print(f"Target {PASS_THRESHOLD:.0%}:            {'PASSED' if summary['passed_threshold'] else 'NOT YET'}")
 
     json.dump({"summary": summary, "results": rows}, open(args.out, "w", encoding="utf-8"), indent=2)
