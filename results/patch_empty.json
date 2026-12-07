@@ -1,0 +1,205 @@
+{
+  "summary": {
+    "mode": "empty",
+    "model": "empty",
+    "cases_run": 13,
+    "skipped": 2,
+    "resolved": 0,
+    "resolved_rate": 0.0,
+    "patch_applied_rate": 0.0,
+    "avg_tool_calls": 0.0,
+    "avg_tokens": 0,
+    "avg_seconds": 1.2
+  },
+  "results": [
+    {
+      "id": "precisedelta-overflow",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 2.3,
+      "test_output": "3 failed, 392 passed in 1.52s",
+      "status": "ran"
+    },
+    {
+      "id": "naturaldelta-years-truncated",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 2.0,
+      "test_output": "2 failed, 390 passed in 1.23s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalday-timezone",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 1.9,
+      "test_output": "1 failed, 382 passed in 1.24s",
+      "status": "ran"
+    },
+    {
+      "id": "intword-huge-carry",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 1.0,
+      "test_output": "1 failed, 240 passed in 0.30s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-extra-digit",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 1.0,
+      "test_output": "5 failed, 235 passed in 0.31s",
+      "status": "ran"
+    },
+    {
+      "id": "intcomma-big-int-overflow",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.9,
+      "test_output": "2 failed, 232 passed in 0.30s",
+      "status": "ran"
+    },
+    {
+      "id": "fractional-degenerate",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.9,
+      "test_output": "5 failed, 227 passed in 0.30s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-nan",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.0,
+      "status": "skipped (the real fix added no tests)"
+    },
+    {
+      "id": "intcomma-string-ndigits",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 1.0,
+      "test_output": "4 failed, 141 passed in 0.30s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-zero",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.9,
+      "test_output": "1 failed, 140 passed in 0.22s",
+      "status": "ran"
+    },
+    {
+      "id": "intword-negative",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.8,
+      "test_output": "5 failed, 135 passed in 0.23s",
+      "status": "ran"
+    },
+    {
+      "id": "scientific-sign",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.8,
+      "test_output": "5 failed, 100 passed in 0.22s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalsize-rollover",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_filesize.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.9,
+      "test_output": "6 failed, 70 passed in 0.21s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalsize-float-bytes",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [
+        "tests/test_filesize.py"
+      ],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.8,
+      "test_output": "2 failed, 66 passed in 0.18s",
+      "status": "ran"
+    },
+    {
+      "id": "ngettext-float",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.0,
+      "status": "skipped (the real fix added no tests)"
+    }
+  ]
+}

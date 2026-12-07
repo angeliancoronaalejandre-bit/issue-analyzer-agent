@@ -1,10 +1,31 @@
 # GitHub Issue Analyzer Agent
 
-An AI agent that reads a bug report, investigates a local code repository with its own tools, and returns a structured fix plan: the root cause, the files to change, and step-by-step instructions.
+An AI agent that reads a bug report, investigates a local code repository with its own tools, finds the root cause, and **writes the fix**. The fix is then checked by running the project's own tests.
 
-Built from scratch in Python on the Anthropic API, without an agent framework, and **evaluated on 15 real, already-fixed bugs** from the open-source [`humanize`](https://github.com/python-humanize/humanize) library.
+Built from scratch in Python on the Anthropic API, without an agent framework, and **evaluated on real, already-fixed bugs** from the open-source [`humanize`](https://github.com/python-humanize/humanize) library.
 
 ## Results
+
+### Fixing bugs: 13/13 fixed, verified by the project's tests
+
+| Metric | Result |
+|---|---|
+| Bugs fixed (the real fix's tests pass) | **13/13 (100%)** |
+| Patches that applied cleanly | **100%** |
+| Average tool calls per bug | 3.1 |
+| Average tokens per bug | ~14,200 |
+| Average time per bug | 11.2 s |
+
+Model: `claude-sonnet-5-5`. 2 of the 15 cases are skipped here because their real fix added no tests. Details: [`results/patch_sonnet.json`](results/patch_sonnet.json).
+
+The test setup itself was validated first, the same way SWE-bench validates its tasks:
+
+| Check | Result | What it proves |
+|---|---|---|
+| No patch applied (`--mode empty`) | 0/13 pass | The tests really catch each bug |
+| Real fix from the commit (`--mode gold`) | 13/13 pass | The tests pass when a bug is truly fixed |
+
+### Finding bugs: right file for 15/15
 
 | Metric | Result |
 |---|---|
@@ -51,7 +72,8 @@ flowchart LR
 1. The agent receives an issue and three read-only tools.
 2. In a loop, Claude decides which tool to call. The script runs it and sends back the result.
 3. When Claude is confident, it calls `submit_fix_plan`. Its arguments are validated against a Pydantic schema. If validation fails, the error goes back to the model so it can correct itself.
-4. The loop stops after a fix plan or a maximum of 10 steps. One step before the limit, the agent is warned, and on the last step it is forced to submit its best plan, so it always returns an answer.
+4. The loop stops after a fix plan or a maximum of 10 steps (15 in patch mode). One step before the limit, the agent is warned, and on the last step it is forced to submit its best plan, so it always returns an answer.
+5. **Patch mode** (`--patch`): the answer also contains `edits`, exact search-and-replace changes to the code. Before they are accepted, each edit is checked against the real file: `old_text` must appear exactly once. If an edit doesn't match, the error goes back to the model, which corrects it and tries again.
 
 ### Tools
 
@@ -88,7 +110,29 @@ Example of the output format:
 }
 ```
 
+In patch mode, the answer also includes the fix:
+
+```python
+class Edit(BaseModel):
+    file: str
+    old_text: str   # copied exactly from the file, must appear once
+    new_text: str
+
+class FixPatch(FixPlan):
+    edits: list[Edit]
+```
+
 ## Evaluation
+
+### Does the fix work? (`eval_patch.py`)
+
+1. Check out `humanize` at the **commit just before the real fix**, so the bug exists.
+2. The agent writes a fix, and its edits are applied (`patching.py` keeps Windows line endings intact).
+3. Bring in the test files from the real fix commit. These tests check the bug: they fail on the buggy code and pass once it's fixed.
+4. Run them with `pytest`. If they pass, the bug counts as **fixed**.
+5. Reset the repo and move to the next case.
+
+### Does it find the right file? (`eval.py`)
 
 `eval.py` checks the agent against real bugs instead of hand-picked demos:
 
@@ -99,7 +143,7 @@ Example of the output format:
 
 The 15 cases cover four modules: `number.py` (9), `time.py` (3), `filesize.py` (2) and `i18n.py` (1). One case is deliberately tricky: the symptom appears in number functions, but the fix belongs in the translation module.
 
-**Limitations:** the issue descriptions were written from the fix commits, not copied from the original GitHub issues. `humanize` is a small library with few source files, so file-finding is easier than in a large codebase. Each configuration was run only once or twice, and the Haiku runs show that results can vary between runs.
+**Limitations:** the issue descriptions were written from the fix commits, not copied from the original GitHub issues. `humanize` is a small library with few source files, so file-finding is easier than in a large codebase. Each configuration was run only once or twice, and the Haiku runs show that results can vary between runs. `humanize` is public, so the model may have seen parts of its code or history during training. The bugs are small (often a few lines), so these results say more about simple, well-described bugs than about hard ones.
 
 ## Run it yourself
 
@@ -118,14 +162,26 @@ python eval.py --repo ./humanize             # all 15 cases
 # Compare models (PowerShell: $env:AGENT_MODEL="claude-haiku-5-5")
 AGENT_MODEL=claude-haiku-5-5 python eval.py --repo ./humanize --out results/haiku.json
 python compare.py results/haiku.json results/sonnet.json
+
+# Write a fix for one issue (prints the edits, doesn't apply them)
+python agent.py --repo ./humanize --patch --issue "humanize.metric(0) raises ValueError: math domain error"
+
+# Patch eval: first validate the test setup (free, no API), then run the agent
+python eval_patch.py --repo ./humanize --mode empty   # expect 0/13
+python eval_patch.py --repo ./humanize --mode gold    # expect 13/13
+python eval_patch.py --repo ./humanize --out results/patch_sonnet.json
 ```
+
+On Windows, pause OneDrive while running the evals: it can lock files while Git switches versions.
 
 ## Project structure
 
 ```
-agent.py           # agent loop, FixPlan schema, CLI
+agent.py           # agent loop, FixPlan / FixPatch schemas, CLI
 tools.py           # list_files, search_code, read_file + tool schemas
-eval.py            # evaluation script
+patching.py        # applies search-and-replace edits safely
+eval.py            # eval: does it find the right file?
+eval_patch.py      # eval: does its fix pass the project's tests?
 test_cases.json    # 15 real bugs: issue text, expected files, commits
 eval_results.json  # first full evaluation results
 compare.py         # turns several eval results into a comparison table
@@ -134,7 +190,6 @@ results/           # eval results per model and version
 
 ## Next steps
 
-- Evaluate on a larger repository where finding the right file is harder
+- Run the patch eval on SWE-bench Lite tasks (larger repos such as Django, with harder bugs)
 - Run each model 3–5 times and report the average and spread, since single runs vary
-- Have the agent write the patch and run the repo's tests to check the fix really works
-- Check the quality of `proposed_steps`, not just the files, for example by comparing with the real diff
+- Compare models on patch mode too: can the small model fix bugs as well as find them?

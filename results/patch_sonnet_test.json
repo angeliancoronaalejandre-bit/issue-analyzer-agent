@@ -1,0 +1,109 @@
+{
+  "summary": {
+    "mode": "agent",
+    "model": "claude-sonnet-5-5",
+    "cases_run": 3,
+    "skipped": 0,
+    "resolved": 3,
+    "resolved_rate": 1.0,
+    "patch_applied_rate": 1.0,
+    "avg_tool_calls": 5.7,
+    "avg_tokens": 28203,
+    "avg_seconds": 15.4
+  },
+  "results": [
+    {
+      "id": "precisedelta-overflow",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 10,
+      "tokens": 61526,
+      "seconds": 18.5,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    if delta.days < 0:\n        now = _now()\n        return now - (now + delta)\n    return delta",
+          "new_text": "    if delta.days < 0:\n        return -delta\n    return delta\n\n\ndef _safe_date(now: dt.datetime, delta: dt.timedelta) -> dt.datetime:\n    \"\"\"Return `now - delta`, clamped to the datetime range on overflow.\"\"\"\n    import datetime as dt\n\n    try:\n        return now - delta\n    except OverflowError:\n        return dt.datetime.max if delta.days < 0 else dt.datetime.min"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "        date = now - value\n        delta = value\n    else:",
+          "new_text": "        date = _safe_date(now, value)\n        delta = value\n    else:"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "            delta = dt.timedelta(seconds=value)\n            date = now - delta\n        except (ValueError, TypeError):\n            return None, value",
+          "new_text": "            delta = dt.timedelta(seconds=value)\n            date = _safe_date(now, delta)\n        except (ValueError, TypeError):\n            return None, value"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "395 passed in 1.13s",
+      "status": "ran"
+    },
+    {
+      "id": "naturaldelta-years-truncated",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 3,
+      "tokens": 10888,
+      "seconds": 12.6,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    return _ngettext(\"%d year\", \"%d years\", years).replace(\"%d\", \"%s\") % intcomma(years)",
+          "new_text": "    years += round(days / 365)\n    return _ngettext(\"%d year\", \"%d years\", years).replace(\"%d\", \"%s\") % intcomma(years)"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "392 passed in 1.12s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalday-timezone",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 4,
+      "tokens": 12194,
+      "seconds": 15.0,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = value - dt.date.today()\n",
+          "new_text": "    tzinfo = getattr(value, \"tzinfo\", None)\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    today = dt.datetime.now(tzinfo).date() if tzinfo else dt.date.today()\n    delta = value - today\n"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = _abs_timedelta(value - dt.date.today())\n    if delta.days >= 5 * 365 / 12:\n        return naturalday(value, \"%b %d %Y\")\n    return naturalday(value)",
+          "new_text": "    original = value\n    tzinfo = getattr(value, \"tzinfo\", None)\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    today = dt.datetime.now(tzinfo).date() if tzinfo else dt.date.today()\n    delta = _abs_timedelta(value - today)\n    if delta.days >= 5 * 365 / 12:\n        return naturalday(original, \"%b %d %Y\")\n    return naturalday(original)"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "383 passed in 1.13s",
+      "status": "ran"
+    }
+  ]
+}

@@ -1,0 +1,399 @@
+{
+  "summary": {
+    "mode": "agent",
+    "model": "claude-sonnet-5-5",
+    "cases_run": 13,
+    "skipped": 2,
+    "resolved": 13,
+    "resolved_rate": 1.0,
+    "patch_applied_rate": 1.0,
+    "avg_tool_calls": 3.1,
+    "avg_tokens": 14219,
+    "avg_seconds": 11.2
+  },
+  "results": [
+    {
+      "id": "precisedelta-overflow",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 11,
+      "tokens": 65694,
+      "seconds": 18.8,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    if delta.days < 0:\n        now = _now()\n        return now - (now + delta)\n    return delta",
+          "new_text": "    if delta.days < 0:\n        return -delta\n    return delta\n\n\ndef _subtract_delta(now: dt.datetime, delta: dt.timedelta) -> dt.datetime:\n    \"\"\"Return `now - delta`, clamped to the datetime range on overflow.\"\"\"\n    import datetime as dt\n\n    try:\n        return now - delta\n    except OverflowError:\n        return dt.datetime.min if delta.days > 0 else dt.datetime.max"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "        date = now - value\n        delta = value\n    else:",
+          "new_text": "        date = _subtract_delta(now, value)\n        delta = value\n    else:"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "            delta = dt.timedelta(seconds=value)\n            date = now - delta\n        except (ValueError, TypeError):\n            return None, value",
+          "new_text": "            delta = dt.timedelta(seconds=value)\n            date = _subtract_delta(now, delta)\n        except (ValueError, TypeError):\n            return None, value"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "395 passed in 1.13s",
+      "status": "ran"
+    },
+    {
+      "id": "naturaldelta-years-truncated",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 4,
+      "tokens": 16814,
+      "seconds": 16.6,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    return _ngettext(\"%d year\", \"%d years\", years).replace(\"%d\", \"%s\") % intcomma(years)\n\n\ndef naturaltime(",
+          "new_text": "    years = round(delta.days / 365)\n    return _ngettext(\"%d year\", \"%d years\", years).replace(\"%d\", \"%s\") % intcomma(years)\n\n\ndef naturaltime("
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "392 passed in 1.11s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalday-timezone",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_time.py"
+      ],
+      "tool_calls": 3,
+      "tokens": 9982,
+      "seconds": 13.3,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    import datetime as dt\n\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = value - dt.date.today()\n",
+          "new_text": "    import datetime as dt\n\n    tzinfo = getattr(value, \"tzinfo\", None)\n    today = dt.datetime.now(tzinfo).date() if tzinfo else dt.date.today()\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = value - today\n"
+        },
+        {
+          "file": "src/humanize/time.py",
+          "old_text": "    import datetime as dt\n\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = _abs_timedelta(value - dt.date.today())\n    if delta.days >= 5 * 365 / 12:\n        return naturalday(value, \"%b %d %Y\")\n    return naturalday(value)",
+          "new_text": "    import datetime as dt\n\n    original = value\n    tzinfo = getattr(value, \"tzinfo\", None)\n    today = dt.datetime.now(tzinfo).date() if tzinfo else dt.date.today()\n    try:\n        value = dt.date(value.year, value.month, value.day)\n    except AttributeError:\n        # Passed value wasn't date-ish\n        return str(value)\n    except (OverflowError, ValueError):\n        # Date arguments out of range\n        return str(value)\n    delta = _abs_timedelta(value - today)\n    if delta.days >= 5 * 365 / 12:\n        return naturalday(original, \"%b %d %Y\")\n    return naturalday(original)"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/time.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "383 passed in 1.12s",
+      "status": "ran"
+    },
+    {
+      "id": "intword-huge-carry",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 3,
+      "tokens": 13549,
+      "seconds": 13.5,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "    if not largest_ordinal and rounded_value * power == powers[ordinal + 1]:",
+          "new_text": "    if not largest_ordinal and rounded_value >= powers[ordinal + 1] // power:"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "241 passed in 0.23s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-extra-digit",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 7289,
+      "seconds": 10.2,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "        digits = int(max(0, precision - exponent % 3 - 1))\n\n    if exponent >= 3:",
+          "new_text": "        digits = int(max(0, precision - exponent % 3 - 1))\n    if digits > 0 and round(abs(value), digits) >= 10 ** (exponent % 3 + 1):\n        digits -= 1\n\n    if exponent >= 3:"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "240 passed in 0.23s",
+      "status": "ran"
+    },
+    {
+      "id": "intcomma-big-int-overflow",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 9129,
+      "seconds": 13.0,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "            if not math.isfinite(float(value)):\n                return _format_not_finite(float(value))\n            if \".\" in value:\n                value = float(value)\n            else:\n                value = int(value)\n        else:\n            if not math.isfinite(float(value)):\n                return _format_not_finite(float(value))\n            float(value)\n    except (TypeError, ValueError):",
+          "new_text": "            try:\n                value = int(value)\n            except ValueError:\n                as_float = float(value)\n                if not math.isfinite(as_float):\n                    return _format_not_finite(as_float)\n                if \".\" in value:\n                    value = as_float\n                else:\n                    raise\n        elif not isinstance(value, int):\n            if not math.isfinite(float(value)):\n                return _format_not_finite(float(value))\n    except (TypeError, ValueError):"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "234 passed in 0.21s",
+      "status": "ran"
+    },
+    {
+      "id": "fractional-degenerate",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 8562,
+      "seconds": 8.1,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "    if whole_number and not numerator and denominator == 1:\n        # this means that an integer was passed in\n        # (or variants of that integer like 1.0000)\n        return f\"{whole_number:.0f}\"",
+          "new_text": "    if denominator == 1:\n        # an integer was passed in (or a variant like 1.0000), or the\n        # fractional part rounded to a whole number (e.g. 2.9999999 -> 3)\n        return f\"{whole_number + numerator:.0f}\""
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "232 passed in 0.21s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-nan",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.0,
+      "status": "skipped (the real fix added no tests)"
+    },
+    {
+      "id": "intcomma-string-ndigits",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 3,
+      "tokens": 10376,
+      "seconds": 8.6,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/number.py",
+          "old_text": "        orig = \"{0:.{1}f}\".format(value, ndigits)",
+          "new_text": "        if isinstance(value, str):\n            value = float(value.replace(sep, \"\"))\n        orig = \"{0:.{1}f}\".format(value, ndigits)"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "145 passed in 0.15s",
+      "status": "ran"
+    },
+    {
+      "id": "metric-zero",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 6445,
+      "seconds": 7.4,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "    exponent = int(math.floor(math.log10(abs(value))))\n\n    if exponent >= 27",
+          "new_text": "    if value == 0:\n        exponent = 0\n    else:\n        exponent = int(math.floor(math.log10(abs(value))))\n\n    if exponent >= 27"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "141 passed in 0.16s",
+      "status": "ran"
+    },
+    {
+      "id": "intword-negative",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 8266,
+      "seconds": 6.3,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\number.py",
+          "old_text": "        return str(value)\n\n    if value < powers[0]:\n        return str(value)\n    for ordinal, power in enumerate(powers[1:], 1):",
+          "new_text": "        return str(value)\n\n    if value < 0:\n        return \"-\" + intword(-value, format)\n\n    if value < powers[0]:\n        return str(value)\n    for ordinal, power in enumerate(powers[1:], 1):"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "140 passed in 0.16s",
+      "status": "ran"
+    },
+    {
+      "id": "scientific-sign",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_number.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 14548,
+      "seconds": 15.4,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src/humanize/number.py",
+          "old_text": "    negative = False\n    try:\n        if \"-\" in str(value):\n            value = str(value).replace(\"-\", \"\")\n            negative = True\n\n        if isinstance(value, str):",
+          "new_text": "    try:\n        if isinstance(value, str):"
+        },
+        {
+          "file": "src/humanize/number.py",
+          "old_text": "    if \"-0\" in part2:\n        part2 = part2.replace(\"-0\", \"-\")\n\n    if \"+0\" in part2:\n        part2 = part2.replace(\"+0\", \"\")\n\n    new_part2 = []\n    if negative:\n        new_part2.append(exponents[\"-\"])\n\n    for char in part2:\n        new_part2.append(exponents[char])",
+          "new_text": "    sign = part2[0]\n    digits = part2[1:].lstrip(\"0\") or \"0\"\n\n    new_part2 = []\n    if sign == \"-\" and digits != \"0\":\n        new_part2.append(exponents[\"-\"])\n\n    for char in digits:\n        new_part2.append(exponents[char])"
+        },
+        {
+          "file": "src/humanize/number.py",
+          "old_text": "        >>> scientific(-1000)\n        '1.00 x 10\u207b\u00b3'",
+          "new_text": "        >>> scientific(-1000)\n        '-1.00 x 10\u00b3'"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/number.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "105 passed in 0.12s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalsize-rollover",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_filesize.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 7169,
+      "seconds": 7.8,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\filesize.py",
+          "old_text": "    ret: str = format % (bytes_ / (base**exp)) + space + _(suffix[exp - 1])\n    return ret",
+          "new_text": "    formatted = format % (bytes_ / (base**exp))\n    if exp < len(suffix):\n        try:\n            rounded_up = abs(float(formatted)) >= base\n        except ValueError:\n            rounded_up = False\n        if rounded_up:\n            exp += 1\n            formatted = format % (bytes_ / (base**exp))\n    ret: str = formatted + space + _(suffix[exp - 1])\n    return ret"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/filesize.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "76 passed in 0.09s",
+      "status": "ran"
+    },
+    {
+      "id": "naturalsize-float-bytes",
+      "resolved": true,
+      "patch_applied": true,
+      "tests": [
+        "tests/test_filesize.py"
+      ],
+      "tool_calls": 2,
+      "tokens": 7018,
+      "seconds": 6.8,
+      "patch_errors": [],
+      "edits": [
+        {
+          "file": "src\\humanize\\filesize.py",
+          "old_text": "        return f\"{bytes_} Byte\"\n\n    if abs_bytes < base:\n        return f\"{bytes_}B\" if gnu else f\"{bytes_} Bytes\"",
+          "new_text": "        return \"%d Byte\" % bytes_\n\n    if abs_bytes < base:\n        return \"%dB\" % bytes_ if gnu else \"%d Bytes\" % bytes_"
+        }
+      ],
+      "files_edited": [
+        "src/humanize/filesize.py"
+      ],
+      "patch_retries": 0,
+      "error": null,
+      "test_output": "68 passed in 0.09s",
+      "status": "ran"
+    },
+    {
+      "id": "ngettext-float",
+      "resolved": false,
+      "patch_applied": false,
+      "tests": [],
+      "tool_calls": 0,
+      "tokens": 0,
+      "seconds": 0.0,
+      "status": "skipped (the real fix added no tests)"
+    }
+  ]
+}
