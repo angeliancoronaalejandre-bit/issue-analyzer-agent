@@ -1,0 +1,287 @@
+{
+  "summary": {
+    "cases": 15,
+    "file_hit_rate": 1.0,
+    "avg_recall": 1.0,
+    "avg_precision": 0.9,
+    "schema_valid_rate": 1.0,
+    "avg_tool_calls": 3.5,
+    "avg_tokens": 13434,
+    "passed_threshold": true
+  },
+  "results": [
+    {
+      "id": "precisedelta-overflow",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/time.py"
+      ],
+      "expected": [
+        "src/humanize/time.py"
+      ],
+      "confidence": 85,
+      "tool_calls": 8,
+      "tokens": 48993,
+      "error": null,
+      "seconds": 19.3
+    },
+    {
+      "id": "naturaldelta-years-truncated",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.5,
+      "predicted": [
+        "src/humanize/time.py",
+        "tests/test_time.py"
+      ],
+      "expected": [
+        "src/humanize/time.py"
+      ],
+      "confidence": 88,
+      "tool_calls": 4,
+      "tokens": 15473,
+      "error": null,
+      "seconds": 14.9
+    },
+    {
+      "id": "naturalday-timezone",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/time.py"
+      ],
+      "expected": [
+        "src/humanize/time.py"
+      ],
+      "confidence": 88,
+      "tool_calls": 3,
+      "tokens": 8297,
+      "error": null,
+      "seconds": 10.4
+    },
+    {
+      "id": "intword-huge-carry",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 90,
+      "tool_calls": 5,
+      "tokens": 23590,
+      "error": null,
+      "seconds": 13.4
+    },
+    {
+      "id": "metric-extra-digit",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 88,
+      "tool_calls": 2,
+      "tokens": 6226,
+      "error": null,
+      "seconds": 13.0
+    },
+    {
+      "id": "intcomma-big-int-overflow",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 88,
+      "tool_calls": 2,
+      "tokens": 7572,
+      "error": null,
+      "seconds": 10.4
+    },
+    {
+      "id": "fractional-degenerate",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 92,
+      "tool_calls": 2,
+      "tokens": 7419,
+      "error": null,
+      "seconds": 10.3
+    },
+    {
+      "id": "metric-nan",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 90,
+      "tool_calls": 4,
+      "tokens": 9040,
+      "error": null,
+      "seconds": 9.8
+    },
+    {
+      "id": "intcomma-string-ndigits",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 93,
+      "tool_calls": 3,
+      "tokens": 8884,
+      "error": null,
+      "seconds": 9.3
+    },
+    {
+      "id": "metric-zero",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 93,
+      "tool_calls": 2,
+      "tokens": 5330,
+      "error": null,
+      "seconds": 8.1
+    },
+    {
+      "id": "intword-negative",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 93,
+      "tool_calls": 2,
+      "tokens": 7127,
+      "error": null,
+      "seconds": 9.0
+    },
+    {
+      "id": "scientific-sign",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.5,
+      "predicted": [
+        "src/humanize/number.py",
+        "tests/test_number.py"
+      ],
+      "expected": [
+        "src/humanize/number.py"
+      ],
+      "confidence": 95,
+      "tool_calls": 5,
+      "tokens": 17446,
+      "error": null,
+      "seconds": 16.0
+    },
+    {
+      "id": "naturalsize-rollover",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/filesize.py"
+      ],
+      "expected": [
+        "src/humanize/filesize.py"
+      ],
+      "confidence": 93,
+      "tool_calls": 2,
+      "tokens": 6033,
+      "error": null,
+      "seconds": 11.2
+    },
+    {
+      "id": "naturalsize-float-bytes",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "predicted": [
+        "src/humanize/filesize.py"
+      ],
+      "expected": [
+        "src/humanize/filesize.py"
+      ],
+      "confidence": 93,
+      "tool_calls": 2,
+      "tokens": 5817,
+      "error": null,
+      "seconds": 9.1
+    },
+    {
+      "id": "ngettext-float",
+      "valid_json": true,
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.5,
+      "predicted": [
+        "src/humanize/i18n.py",
+        "src/humanize/time.py"
+      ],
+      "expected": [
+        "src/humanize/i18n.py"
+      ],
+      "confidence": 85,
+      "tool_calls": 6,
+      "tokens": 24266,
+      "error": null,
+      "seconds": 16.2
+    }
+  ]
+}
