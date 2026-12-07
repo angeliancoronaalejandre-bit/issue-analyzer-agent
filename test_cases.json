@@ -1,0 +1,107 @@
+[
+  {
+    "id": "precisedelta-overflow",
+    "issue": "precisedelta() and naturaltime() crash for dates very far in the future. For example, humanize.precisedelta(dt.timedelta(days=-999999999)) raises OverflowError: date value out of range. It should return a readable delta instead of crashing.",
+    "expected_files": ["src/humanize/time.py"],
+    "base_commit": "d16e6352c9785c5ab86de0133222bd22e89b0db2",
+    "fix_commit": "318888db38ac12e5aaf3144546a11b8ebe60555d"
+  },
+  {
+    "id": "naturaldelta-years-truncated",
+    "issue": "naturaldelta() truncates years instead of rounding them. humanize.naturaldelta(dt.timedelta(days=1000)) returns '2 years', but 1000 days is about 2.7 years, so it should say '3 years'.",
+    "expected_files": ["src/humanize/time.py"],
+    "base_commit": "ca892b368a535a79cc5e2181d052245b94fd6652",
+    "fix_commit": "392aef707c0e74341ab4a51420984e9ea6b566c5"
+  },
+  {
+    "id": "naturalday-timezone",
+    "issue": "naturalday() and naturaldate() give the wrong answer for timezone-aware datetimes. They compare the value with the machine's local date instead of the date in the datetime's own timezone, so near midnight a datetime that is 'today' in its timezone can show up as 'tomorrow' or 'yesterday'.",
+    "expected_files": ["src/humanize/time.py"],
+    "base_commit": "b172d67eac6a623db14020653cb311d29338d01f",
+    "fix_commit": "a47a89ea9111a5eaba138c391e8a564134a15c60"
+  },
+  {
+    "id": "intword-huge-carry",
+    "issue": "intword() gives a wrong result for very large numbers just below a power boundary. humanize.intword(10**24 - 1) returns '1000.0 sextillion' instead of '1.0 septillion'.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "f971127ce7e7770d3ff5be05cfc484bdf9302e04",
+    "fix_commit": "ca892b368a535a79cc5e2181d052245b94fd6652"
+  },
+  {
+    "id": "metric-extra-digit",
+    "issue": "metric() shows an extra significant digit when rounding carries over. humanize.metric(9.9999) returns '10.00' (4 significant digits) instead of '10.0', even though the default precision is 3.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "984526c02448110a8392dde3f5e26096dfd7c729",
+    "fix_commit": "e46732ed235019682b7bfc6c44443e247b332e95"
+  },
+  {
+    "id": "intcomma-big-int-overflow",
+    "issue": "intcomma() crashes on very large Python integers. humanize.intcomma(10**400) raises OverflowError: int too large to convert to float. Python ints have no size limit, so this should just add the commas.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "14965a74953eb5119859975e7c452a04b481cdae",
+    "fix_commit": "984526c02448110a8392dde3f5e26096dfd7c729"
+  },
+  {
+    "id": "fractional-degenerate",
+    "issue": "fractional() produces strange output when the fraction rounds to a whole number. humanize.fractional(2.9999999) returns '2 1/1' instead of '3'.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "e1a5c7c9efe9f82edc89a2df8c2b599516a87dcb",
+    "fix_commit": "08cf2c3026cfd7c553e397e1d91ea069eb2a4978"
+  },
+  {
+    "id": "metric-nan",
+    "issue": "metric() crashes on NaN. humanize.metric(float('nan')) raises ValueError: cannot convert float NaN to integer. It should return something like 'NaN' instead.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "c35fa9cd037a270e119a4bfc883c359c47bdff2d",
+    "fix_commit": "6d2dcf6bbb66fe9bb1abad1d4ac46a4688d7f0ed"
+  },
+  {
+    "id": "intcomma-string-ndigits",
+    "issue": "intcomma() fails when given a string together with ndigits. humanize.intcomma('1', 0) raises ValueError: Unknown format code 'f' for object of type 'str'. Without ndigits, string input works fine.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "e0a0ef00767fa2c0dffb34ff782cf21f0f2862dd",
+    "fix_commit": "33005e5abf19a5a1f0dd33441d73ff43fa906ca5"
+  },
+  {
+    "id": "metric-zero",
+    "issue": "humanize.metric(0) crashes with ValueError: math domain error. Zero is a valid input and should return '0.00'.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "dab62bfbc9ac4cd9e5d558b38723d31d453c37da",
+    "fix_commit": "b1ee6875820839a59f1b6f4a5fedc7cad8883834"
+  },
+  {
+    "id": "intword-negative",
+    "issue": "intword() does not work for negative numbers. humanize.intword(1_000_000) returns '1.0 million', but humanize.intword(-1_000_000) returns '-1000000' instead of '-1.0 million'.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "5dc4b8270d4af43450029b6290209f4715f61957",
+    "fix_commit": "520aac16c448f3cfd72f7c5812b04a3238e77bb4"
+  },
+  {
+    "id": "scientific-sign",
+    "issue": "scientific() puts the minus sign in the wrong place. humanize.scientific(-1000) returns '1.00 x 10⁻³' (a tiny positive number) instead of '-1.00 x 10³'. Also humanize.scientific(1e20) shows a redundant plus sign: '1.00 x 10⁺²⁰'.",
+    "expected_files": ["src/humanize/number.py"],
+    "base_commit": "7688f204a994e55f8e607675363178e5d8424523",
+    "fix_commit": "43ebe21b5f55f0218a75074227020fb63dd45e4d"
+  },
+  {
+    "id": "naturalsize-rollover",
+    "issue": "naturalsize() does not move to the next unit when rounding reaches 1000. humanize.naturalsize(999999) returns '1000.0 kB' instead of '1.0 MB'.",
+    "expected_files": ["src/humanize/filesize.py"],
+    "base_commit": "7574e0cc377d80db0d2756fc2c5e0b8799a6f8b4",
+    "fix_commit": "823ad6096e1e5ba82ea876ce761fc2efebd76157"
+  },
+  {
+    "id": "naturalsize-float-bytes",
+    "issue": "Regression: naturalsize() with a float below 1 kB shows a decimal in the byte count. humanize.naturalsize(300.0) returns '300.0 Bytes' instead of '300 Bytes'.",
+    "expected_files": ["src/humanize/filesize.py"],
+    "base_commit": "a0602c70bb6e11322107b51114333bab7adab021",
+    "fix_commit": "11e62eeedb8990298c3612af82376dc2344d24f8"
+  },
+  {
+    "id": "ngettext-float",
+    "issue": "When a translation is activated, pluralised messages can crash if the count is a float instead of an int. Gettext complains that the plural value must be an integer. Functions that pass a float count to the plural lookup should still work.",
+    "expected_files": ["src/humanize/i18n.py"],
+    "base_commit": "e7c75efa91dbdec0db33361549c8a9e544e2e2ba",
+    "fix_commit": "cde0a3f63700768c16220e06e9c477e602ccfefd"
+  }
+]
