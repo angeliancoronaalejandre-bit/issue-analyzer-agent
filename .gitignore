@@ -1,3 +1,5 @@
 humanize/
 __pycache__/
 *.zip
+swebench_repos/
+swebench_out/
