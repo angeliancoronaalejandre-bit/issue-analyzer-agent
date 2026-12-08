@@ -2,11 +2,23 @@
 
 An AI agent that reads a bug report, investigates a local code repository with its own tools, finds the root cause, and **writes the fix**. The fix is then checked by running the project's own tests.
 
-Built from scratch in Python on the Anthropic API, without an agent framework, and **evaluated on real, already-fixed bugs** from the open-source [`humanize`](https://github.com/python-humanize/humanize) library.
+Built from scratch in Python on the Anthropic API, without an agent framework, and **evaluated on real, already-fixed bugs**: 8/10 tasks resolved on **SWE-bench Lite** (official harness), and 13/13 bugs fixed in the open-source [`humanize`](https://github.com/python-humanize/humanize) library.
 
 ## Results
 
-### Fixing bugs: 13/13 fixed, verified by the project's tests
+### SWE-bench Lite: 8/10 resolved, checked with the official harness
+
+| Metric | Result |
+|---|---|
+| Tasks resolved (official SWE-bench harness, in Docker) | **8/10 (80%)** |
+| Found a file the real fix changed | 10/10 |
+| Patches that applied | 10/10 |
+| Average tool calls per task | 5.0 |
+| Average tokens per task | ~39,400 |
+
+Model: `claude-sonnet-5-5`. The 10 tasks are a fixed-seed sample spread across 10 different projects in SWE-bench Lite (including scikit-learn and matplotlib), not the full 300-task benchmark. The harness setup was validated first: the real fix for `sympy__sympy-20590` was resolved. Unresolved: `psf__requests-1963` and `scikit-learn__scikit-learn-25570` (the patches applied, but the official tests failed). Official report: [`results/swebench_lite_official.json`](results/swebench_lite_official.json).
+
+### Fixing bugs in humanize: 13/13 fixed, verified by the project's tests
 
 | Metric | Result |
 |---|---|
@@ -143,7 +155,7 @@ class FixPatch(FixPlan):
 
 The 15 cases cover four modules: `number.py` (9), `time.py` (3), `filesize.py` (2) and `i18n.py` (1). One case is deliberately tricky: the symptom appears in number functions, but the fix belongs in the translation module.
 
-**Limitations:** the issue descriptions were written from the fix commits, not copied from the original GitHub issues. `humanize` is a small library with few source files, so file-finding is easier than in a large codebase. Each configuration was run only once or twice, and the Haiku runs show that results can vary between runs. `humanize` is public, so the model may have seen parts of its code or history during training. The bugs are small (often a few lines), so these results say more about simple, well-described bugs than about hard ones.
+**Limitations:** the issue descriptions were written from the fix commits, not copied from the original GitHub issues. `humanize` is a small library with few source files, so file-finding is easier than in a large codebase. Each configuration was run only once or twice, and the Haiku runs show that results can vary between runs. `humanize` is public, so the model may have seen parts of its code or history during training. The bugs are small (often a few lines), so these results say more about simple, well-described bugs than about hard ones. The SWE-bench Lite result covers 10 of the 300 tasks in one run, so it is a sample, not a full benchmark score, and is not directly comparable to leaderboard results. SWE-bench is public, so models may have seen these issues or their fixes during training.
 
 ## Run it yourself
 
@@ -174,6 +186,18 @@ python eval_patch.py --repo ./humanize --out results/patch_sonnet.json
 
 On Windows, pause OneDrive while running the evals: it can lock files while Git switches versions.
 
+### SWE-bench Lite
+
+```bash
+# 1. The agent writes fixes for 10 tasks (clones each project once)
+python swebench_run.py --limit 10
+
+# 2. Check them with the official harness (needs Docker; on Windows, run in WSL/Ubuntu)
+pip install swebench
+swebench eval lite --gold -i sympy__sympy-20590 --run-id validate-gold -j 1   # validate the setup
+swebench eval lite -p swebench_out/predictions_claude-sonnet-5-5.jsonl --run-id sonnet-lite-10 -j 2
+```
+
 ## Project structure
 
 ```
@@ -182,6 +206,7 @@ tools.py           # list_files, search_code, read_file + tool schemas
 patching.py        # applies search-and-replace edits safely
 eval.py            # eval: does it find the right file?
 eval_patch.py      # eval: does its fix pass the project's tests?
+swebench_run.py    # runs the agent on SWE-bench Lite, saves predictions for the official harness
 test_cases.json    # 15 real bugs: issue text, expected files, commits
 eval_results.json  # first full evaluation results
 compare.py         # turns several eval results into a comparison table
@@ -190,6 +215,7 @@ results/           # eval results per model and version
 
 ## Next steps
 
-- Run the patch eval on SWE-bench Lite tasks (larger repos such as Django, with harder bugs)
+- Run more SWE-bench Lite tasks (50–300) for a more reliable score
+- Study the 2 unresolved SWE-bench tasks to see why the fixes fell short
 - Run each model 3–5 times and report the average and spread, since single runs vary
 - Compare models on patch mode too: can the small model fix bugs as well as find them?
