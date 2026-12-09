@@ -29,7 +29,10 @@ def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> lis
             errors.append(f"Edit {i}: file '{rel}' not found. Use a path from list_files.")
             continue
         if path not in contents:
-            raw = path.read_text(encoding="utf-8", newline="")
+            # open(..., newline="") keeps line endings as they are (works on Python 3.8+;
+            # Path.read_text(newline=...) only exists from Python 3.13).
+            with open(path, encoding="utf-8", newline="") as f:
+                raw = f.read()
             crlf[path] = "\r\n" in raw
             contents[path] = raw.replace("\r\n", "\n")
 
@@ -53,5 +56,6 @@ def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> lis
     for path, text in contents.items():
         if crlf[path]:
             text = text.replace("\n", "\r\n")
-        path.write_text(text, encoding="utf-8", newline="")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
     return []
