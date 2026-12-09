@@ -102,6 +102,13 @@ def build_comment(plan: dict | None, diff: str, pr_url: str | None, patch_errors
 
 
 def main():
+    # A key pasted with a trailing newline, spaces or quotes makes every API call fail
+    # with "LocalProtocolError". Clean it before the client reads it.
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip().strip('"').strip("'").strip()
+    if not key:
+        sys.exit("ANTHROPIC_API_KEY is empty: add it as a repository secret.")
+    os.environ["ANTHROPIC_API_KEY"] = key
+
     event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
     issue = event.get("issue") or {}
     if not issue or "pull_request" in issue:
