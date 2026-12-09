@@ -1,0 +1,23 @@
+# Copy this file into your repository as .github/workflows/issue-fixer.yml
+# Then: add your Anthropic API key as a repository secret named ANTHROPIC_API_KEY,
+# and label any bug report with "ai-fix" to run the agent.
+name: Issue Fixer Agent
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write        # push the fix branch
+  issues: write          # comment on the issue
+  pull-requests: write   # open the pull request
+
+jobs:
+  fix:
+    if: github.event.label.name == 'ai-fix'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: angeliancoronaalejandre-bit/issue-fixer-agent@main
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

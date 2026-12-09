@@ -1,0 +1,46 @@
+name: "Issue Fixer Agent"
+description: "An AI agent that reads a bug report, finds the cause in your code, and opens a pull request with a fix."
+author: "Angel Ian Corona Alejandre"
+branding:
+  icon: "tool"
+  color: "green"
+
+inputs:
+  anthropic_api_key:
+    description: "Your Anthropic API key. Store it as a repository secret."
+    required: true
+  github_token:
+    description: "Token used to comment and open pull requests."
+    required: false
+    default: ${{ github.token }}
+  model:
+    description: "Claude model to use."
+    required: false
+    default: "claude-sonnet-5-5"
+  open_pr:
+    description: "Open a pull request with the fix (true/false). If false, only comments."
+    required: false
+    default: "true"
+  trigger_label:
+    description: "The agent only runs when an issue gets this label."
+    required: false
+    default: "ai-fix"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install the agent
+      shell: bash
+      run: pip install --quiet "anthropic>=0.40" "pydantic>=2.0"
+    - name: Run the agent
+      shell: bash
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic_api_key }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        AGENT_MODEL: ${{ inputs.model }}
+        OPEN_PR: ${{ inputs.open_pr }}
+        TRIGGER_LABEL: ${{ inputs.trigger_label }}
+      run: python "$GITHUB_ACTION_PATH/action_main.py"
