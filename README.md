@@ -72,35 +72,40 @@ Model: `claude-sonnet-5-5`. The 10 tasks are a fixed-seed sample spread across 1
 
 Many developers report bugs in their own language. I translated the same 10 SWE-bench Lite bug reports into Spanish and ran the agent again, checked with the official harness. Code, names and error messages stayed in their original form, as a real Spanish-speaking user would write them, and I checked every translation by hand as a native speaker.
 
-| Task | English | Spanish |
-|---|---|---|
-| `astropy__astropy-14995` | ✅ | ✅ |
-| `django__django-13551` | ✅ | ✅ |
-| `matplotlib__matplotlib-24970` | ✅ | ✅ |
-| `mwaskom__seaborn-2848` | ✅ | ✅ |
-| `pallets__flask-5063` | ✅ | ❌ |
-| `psf__requests-1963` | ❌ | ❌ |
-| `pydata__xarray-4094` | ✅ | ✅ |
-| `pylint-dev__pylint-7080` | ✅ | ✅ |
-| `pytest-dev__pytest-5495` | ✅ | ✅ |
-| `scikit-learn__scikit-learn-25570` | ❌ | ❌ |
-| **Resolved** | **8/10** | **7/10** |
+| Task | English | Spanish, run 1 | Spanish, run 2 |
+|---|---|---|---|
+| `astropy__astropy-14995` | ✅ | ✅ | ✅ |
+| `django__django-13551` | ✅ | ✅ | ✅ |
+| `matplotlib__matplotlib-24970` | ✅ | ✅ | ✅ |
+| `mwaskom__seaborn-2848` | ✅ | ✅ | ✅ |
+| `pallets__flask-5063` | ✅ | ❌ | ✅ |
+| `psf__requests-1963` | ❌ | ❌ | ❌ |
+| `pydata__xarray-4094` | ✅ | ✅ | ✅ |
+| `pylint-dev__pylint-7080` | ✅ | ✅ | ✅ |
+| `pytest-dev__pytest-5495` | ✅ | ✅ | ✅ |
+| `scikit-learn__scikit-learn-25570` | ❌ | ❌ | ✅ |
+| **Resolved** | **8/10** | **7/10** | **9/10** |
 
-| Metric | English | Spanish |
-|---|---|---|
-| Found a file the real fix changed | 10/10 | 10/10 |
-| Patches that applied | 10/10 | 10/10 |
-| Average tool calls per task | 5.0 | 6.0 |
-| Average tokens per task | 39,403 | 46,176 (+17%) |
+| Metric | English | Spanish, run 1 | Spanish, run 2 |
+|---|---|---|---|
+| Found a file the real fix changed | 10/10 | 10/10 | 10/10 |
+| Patches that applied | 10/10 | 10/10 | 10/10 |
+| Average tool calls per task | 5.0 | 6.0 | 5.0 |
+| Average tokens per task | 39,403 | 46,176 | 39,210 |
 
-**The one difference, investigated.** On `pallets__flask-5063` (show the domain of each route in `flask routes`), both versions found the right file and built the feature, with a different design. The Spanish version failed 4 of the project's tests with `NameError: name 'itemgetter' is not defined`: it used `itemgetter` but never imported it, so the command crashed every time it ran.
+**Run 1's one difference, investigated.** On `pallets__flask-5063` (show the domain of each route in `flask routes`), both versions found the right file and built the feature, with a different design. The Spanish version failed 4 of the project's tests with `NameError: name 'itemgetter' is not defined`: it used `itemgetter` but never imported it, so the command crashed every time it ran.
+
+**Run 2.** After that, I added a static check (below) and ran the Spanish set again. It scored 9/10, solving both `flask-5063` and `scikit-learn-25570`, which had failed in every earlier run. But the static check **never fired** in run 2: the agent simply didn't make the same mistake. So the improvement came from run-to-run variation, not from the check.
 
 **What I conclude:**
-- On these 10 tasks there is **no clear evidence that Spanish reports make the agent worse at fixing bugs**. The only failure difference was a coding slip (a missing import), not a misunderstanding of the report.
-- Spanish reports did **cost more**: about 17% more tokens and 20% more tool calls, on average across all 10 tasks.
-- The failure points to an improvement: a quick static check before submitting (for example, `pyflakes` flags undefined names) would have caught this crash.
+- **With 10 tasks, the language effect can't be measured.** The same Spanish setup scored 7/10 in one run and 9/10 in the next, and English (8/10) falls in between. Differences of 1–2 tasks are normal run-to-run variation.
+- **The cost difference was also noise.** Run 1 used 17% more tokens in Spanish; run 2 used the same as English.
+- **One run can mislead.** After run 1 it was tempting to conclude "Spanish is worse". Repeating the experiment showed that conclusion wasn't supported.
+- To measure a real language effect, the next step is more tasks (50+) and several runs per language.
 
-**Limits:** 10 tasks and one run per language. A one-task difference is within normal run-to-run variation, so a stronger claim needs more tasks and repeated runs. Translations were made with Claude and reviewed by hand. Raw results: [`results/swebench_lite_official.json`](results/swebench_lite_official.json) (English), [`results/swebench_lite_official_es.json`](results/swebench_lite_official_es.json) (Spanish), [`translations/es.jsonl`](translations/es.jsonl).
+**The static check.** Run 1's crash led me to add a check that runs before the agent submits a fix: it flags syntax errors and names that are used but never defined or imported. If it finds a problem the edit introduced, the agent gets the error and corrects its fix. It's written with Python's built-in `ast` module, so it needs no extra dependency. It catches the `itemgetter` crash in tests, and on 10,499 working files from Python's standard library it flagged only 60 (0.6%), mostly old Python 2 names and names created at runtime. Pre-existing flags in a file are ignored, and if the agent is sure a flagged name exists, it can submit the same fix again. It can be turned off with `AGENT_STATIC_CHECK=0` to measure its effect.
+
+**Limits:** 10 tasks, one English run and two Spanish runs. Translations were made with Claude and reviewed by hand. Raw results: [`results/swebench_lite_official.json`](results/swebench_lite_official.json) (English), [`results/swebench_lite_official_es.json`](results/swebench_lite_official_es.json) (Spanish, run 1), [`results/swebench_lite_official_es_check.json`](results/swebench_lite_official_es_check.json) (Spanish, run 2), [`translations/es.jsonl`](translations/es.jsonl).
 
 ### Fixing bugs in humanize: 13/13 fixed, verified by the project's tests
 
@@ -169,7 +174,7 @@ flowchart LR
 2. In a loop, Claude decides which tool to call. The script runs it and sends back the result.
 3. When Claude is confident, it calls `submit_fix_plan`. Its arguments are validated against a Pydantic schema. If validation fails, the error goes back to the model so it can correct itself.
 4. The loop stops after a fix plan or a maximum of 10 steps (15 in patch mode). One step before the limit, the agent is warned, and on the last step it is forced to submit its best plan, so it always returns an answer.
-5. **Patch mode** (`--patch`): the answer also contains `edits`, exact search-and-replace changes to the code. Before they are accepted, each edit is checked against the real file: `old_text` must appear exactly once. If an edit doesn't match, the error goes back to the model, which corrects it and tries again.
+5. **Patch mode** (`--patch`): the answer also contains `edits`, exact search-and-replace changes to the code. Before they are accepted, each edit is checked against the real file: `old_text` must appear exactly once. If an edit doesn't match, the error goes back to the model, which corrects it and tries again. A static check then looks for syntax errors and undefined names (like a missing import) that the edits introduce, and sends any it finds back to the model the same way.
 
 ### Tools
 
@@ -298,6 +303,7 @@ python show_task.py pallets__flask-5063                     # both fixes side by
 agent.py           # agent loop, FixPlan / FixPatch schemas, CLI
 tools.py           # list_files, search_code, read_file + tool schemas
 patching.py        # applies search-and-replace edits safely
+checks.py          # static check: syntax errors and undefined names in edits
 eval.py            # eval: does it find the right file?
 eval_patch.py      # eval: does its fix pass the project's tests?
 swebench_run.py    # runs the agent on SWE-bench Lite, saves predictions for the official harness
@@ -317,7 +323,7 @@ results/           # eval results per model and version
 
 ## Next steps
 
-- Add a static check (`pyflakes`) before the agent submits, then re-run the Spanish set
+- Repeat the English run too, to measure its run-to-run variation
 - Repeat the language benchmark on more tasks and several runs per language
 - Run more SWE-bench Lite tasks (50–300) for a more reliable score
 - Study the 2 unresolved SWE-bench tasks to see why the fixes fell short
