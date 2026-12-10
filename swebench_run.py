@@ -103,16 +103,32 @@ def main():
     ap.add_argument("--dataset-file", help="Local copy of the dataset (.jsonl), instead of downloading")
     ap.add_argument("--repos-dir", default="swebench_repos")
     ap.add_argument("--out-dir", default="swebench_out")
+    ap.add_argument("--translations", help="A .jsonl from translate_issues.py: runs the same tasks "
+                                           "with the translated bug reports (e.g. translations/es.jsonl)")
     args = ap.parse_args()
 
     from agent import MODEL, analyze_issue
 
-    tasks = pick_tasks(load_tasks(args.dataset_file), args.instances, args.limit, args.seed)
+    lang = ""
+    if args.translations:
+        # Use exactly the tasks in the translation file, with the translated bug reports.
+        lang = Path(args.translations).stem
+        translated = {}
+        with open(args.translations, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    row = json.loads(line)
+                    translated[row["instance_id"]] = row["problem_statement"]
+        tasks = pick_tasks(load_tasks(args.dataset_file), list(translated), 0, args.seed)
+        tasks = [dict(t, problem_statement=translated[t["instance_id"]]) for t in tasks]
+        print(f"Using {len(tasks)} bug reports translated to '{lang}'.")
+    else:
+        tasks = pick_tasks(load_tasks(args.dataset_file), args.instances, args.limit, args.seed)
     if not tasks:
         sys.exit("No tasks selected. Check --instances names.")
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    model_tag = MODEL.replace("/", "_")
+    model_tag = MODEL.replace("/", "_") + (f"_{lang}" if lang else "")
     preds_path = out_dir / f"predictions_{model_tag}.jsonl"
     results_path = out_dir / f"results_{model_tag}.json"
 

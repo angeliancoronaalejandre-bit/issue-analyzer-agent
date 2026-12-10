@@ -8,7 +8,7 @@ It also runs as a **GitHub Action**: label a bug report `ai-fix`, and the agent 
 
 ## See it in action
 
-Live demo: [issue-fixer-demo](https://github.com/angeliancoronaalejandre-bit/issue-fixer-demo), a small library with planted bugs.
+Live demo: [issue-fixer-demo](https://github.com/angeliancoronaalejandre-bit/issue-fixer-demo), a small library with planted bugs. The agent fixed **3/3 planted bugs**, each merged after human review, in 22–31 seconds per run. One fix went beyond the report: asked to stop `truncate` returning text longer than `max_length`, it also handled limits smaller than 3, where a simple fix would still return text that is too long.
 
 **1. A bug is reported and labeled `ai-fix`. The agent investigates and comments with the root cause and plan:**
 
@@ -67,6 +67,40 @@ Optional inputs: `model` (default `claude-sonnet-5-5`), `open_pr` (`false` to on
 | Average tokens per task | ~39,400 |
 
 Model: `claude-sonnet-5-5`. The 10 tasks are a fixed-seed sample spread across 10 different projects in SWE-bench Lite (including scikit-learn and matplotlib), not the full 300-task benchmark. The harness setup was validated first: the real fix for `sympy__sympy-20590` was resolved. Unresolved: `psf__requests-1963` and `scikit-learn__scikit-learn-25570` (the patches applied, but the official tests failed). Official report: [`results/swebench_lite_official.json`](results/swebench_lite_official.json).
+
+### Does the language of the bug report matter? English vs Spanish
+
+Many developers report bugs in their own language. I translated the same 10 SWE-bench Lite bug reports into Spanish and ran the agent again, checked with the official harness. Code, names and error messages stayed in their original form, as a real Spanish-speaking user would write them, and I checked every translation by hand as a native speaker.
+
+| Task | English | Spanish |
+|---|---|---|
+| `astropy__astropy-14995` | ✅ | ✅ |
+| `django__django-13551` | ✅ | ✅ |
+| `matplotlib__matplotlib-24970` | ✅ | ✅ |
+| `mwaskom__seaborn-2848` | ✅ | ✅ |
+| `pallets__flask-5063` | ✅ | ❌ |
+| `psf__requests-1963` | ❌ | ❌ |
+| `pydata__xarray-4094` | ✅ | ✅ |
+| `pylint-dev__pylint-7080` | ✅ | ✅ |
+| `pytest-dev__pytest-5495` | ✅ | ✅ |
+| `scikit-learn__scikit-learn-25570` | ❌ | ❌ |
+| **Resolved** | **8/10** | **7/10** |
+
+| Metric | English | Spanish |
+|---|---|---|
+| Found a file the real fix changed | 10/10 | 10/10 |
+| Patches that applied | 10/10 | 10/10 |
+| Average tool calls per task | 5.0 | 6.0 |
+| Average tokens per task | 39,403 | 46,176 (+17%) |
+
+**The one difference, investigated.** On `pallets__flask-5063` (show the domain of each route in `flask routes`), both versions found the right file and built the feature, with a different design. The Spanish version failed 4 of the project's tests with `NameError: name 'itemgetter' is not defined`: it used `itemgetter` but never imported it, so the command crashed every time it ran.
+
+**What I conclude:**
+- On these 10 tasks there is **no clear evidence that Spanish reports make the agent worse at fixing bugs**. The only failure difference was a coding slip (a missing import), not a misunderstanding of the report.
+- Spanish reports did **cost more**: about 17% more tokens and 20% more tool calls, on average across all 10 tasks.
+- The failure points to an improvement: a quick static check before submitting (for example, `pyflakes` flags undefined names) would have caught this crash.
+
+**Limits:** 10 tasks and one run per language. A one-task difference is within normal run-to-run variation, so a stronger claim needs more tasks and repeated runs. Translations were made with Claude and reviewed by hand. Raw results: [`results/swebench_lite_official.json`](results/swebench_lite_official.json) (English), [`results/swebench_lite_official_es.json`](results/swebench_lite_official_es.json) (Spanish), [`translations/es.jsonl`](translations/es.jsonl).
 
 ### Fixing bugs in humanize: 13/13 fixed, verified by the project's tests
 
@@ -248,6 +282,16 @@ swebench eval lite --gold -i sympy__sympy-20590 --run-id validate-gold -j 1   # 
 swebench eval lite -p swebench_out/predictions_claude-sonnet-5-5.jsonl --run-id sonnet-lite-10 -j 2
 ```
 
+### Language benchmark (English vs Spanish)
+
+```bash
+python translate_issues.py --limit 10 --lang es --review   # translate; check translations/es_review.md by hand
+python swebench_run.py --translations translations/es.jsonl
+swebench eval lite -p swebench_out/predictions_claude-sonnet-5-5_es.jsonl --run-id sonnet-lite-10-es -j 2
+python compare_lang.py --report-en <english report> --report-es <spanish report>
+python show_task.py pallets__flask-5063                     # both fixes side by side
+```
+
 ## Project structure
 
 ```
@@ -257,6 +301,10 @@ patching.py        # applies search-and-replace edits safely
 eval.py            # eval: does it find the right file?
 eval_patch.py      # eval: does its fix pass the project's tests?
 swebench_run.py    # runs the agent on SWE-bench Lite, saves predictions for the official harness
+translate_issues.py # translates the bug reports for the language benchmark
+compare_lang.py    # English vs Spanish results table
+show_task.py       # one task's fixes in both languages, side by side
+translations/      # the Spanish bug reports, checked by hand
 action.yml         # makes the repo usable as a GitHub Action
 action_main.py     # Action entry point: reads the issue, runs the agent, opens the PR, comments
 examples/          # workflow file to copy into your repository
@@ -269,6 +317,8 @@ results/           # eval results per model and version
 
 ## Next steps
 
+- Add a static check (`pyflakes`) before the agent submits, then re-run the Spanish set
+- Repeat the language benchmark on more tasks and several runs per language
 - Run more SWE-bench Lite tasks (50–300) for a more reliable score
 - Study the 2 unresolved SWE-bench tasks to see why the fixes fell short
 - Run each model 3–5 times and report the average and spread, since single runs vary
