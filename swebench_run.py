@@ -161,6 +161,8 @@ def main():
                 "file_hit": bool(gold_files & (edited | listed)),
                 "edited_gold_file": bool(gold_files & edited),
                 "patch_applied": not errors, "patch_errors": errors,
+                "check_retries": result.get("check_retries", 0),
+                "check_problems": result.get("check_problems", []),
                 "tool_calls": result.get("tool_calls", 0),
                 "tokens": result.get("input_tokens", 0) + result.get("output_tokens", 0),
                 "seconds": round(time.time() - start, 1), "error": result.get("error"),
@@ -171,7 +173,8 @@ def main():
             preds.flush()
             print(f"      file hit: {'yes' if row['file_hit'] else 'NO'} | patch applied: "
                   f"{'yes' if row['patch_applied'] else 'NO'} | {row['tool_calls']} tool calls | "
-                  f"{row['tokens']:,} tokens")
+                  f"{row['tokens']:,} tokens"
+                  + (f" | static check caught a problem {row['check_retries']}x" if row['check_retries'] else ""))
 
     n = len(rows)
     summary = {

@@ -27,12 +27,27 @@ import sys
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
-from patching import apply_edits
+from checks import new_problems
+from patching import preview_edits
 from tools import TOOL_SCHEMAS, RepoTools, run_tool
 
 MODEL = os.environ.get("AGENT_MODEL", "claude-sonnet-5-5")
 MAX_STEPS = 10          # plan mode
 MAX_STEPS_PATCH = 15    # patch mode needs a few more steps to write the fix
+# Static check of edits before accepting them (set AGENT_STATIC_CHECK=0 to turn it off,
+# e.g. to measure its effect).
+STATIC_CHECK = os.environ.get("AGENT_STATIC_CHECK", "1") != "0"
+
+
+def static_problems(changed: dict[str, tuple[str, str]]) -> list[str]:
+    """New syntax errors or undefined names in the edited Python files."""
+    if not STATIC_CHECK:
+        return []
+    problems = []
+    for path, (before, after) in changed.items():
+        if path.endswith(".py"):
+            problems += new_problems(before, after, path)
+    return problems
 
 
 # ---------- Structured output ----------
@@ -91,7 +106,8 @@ def analyze_issue(issue: str, repo_path: str, verbose: bool = True, mode: str = 
     tools = RepoTools(repo_path)
     messages = [{"role": "user", "content": f"GitHub issue:\n\n{issue}"}]
     stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "steps": 0,
-             "forced_final": False, "patch_retries": 0}
+             "forced_final": False, "patch_retries": 0, "check_retries": 0}
+    warned_edits = None  # last edits the static check warned about
 
     for step in range(1, max_steps + 1):
         stats["steps"] = step
@@ -132,8 +148,9 @@ def analyze_issue(issue: str, repo_path: str, verbose: bool = True, mode: str = 
                     continue
 
                 if patch_mode:
-                    # Check the edits really apply to the files (without writing anything).
-                    errors = apply_edits(repo_path, [e.model_dump() for e in plan.edits], dry_run=True)
+                    # 1. Check the edits really apply to the files (without writing anything).
+                    edits = [e.model_dump() for e in plan.edits]
+                    errors, changed = preview_edits(repo_path, edits)
                     if not plan.edits:
                         errors = ["edits is empty: you must include the code change."]
                     if errors and step < max_steps:
@@ -142,8 +159,23 @@ def analyze_issue(issue: str, repo_path: str, verbose: bool = True, mode: str = 
                                         "is_error": True,
                                         "content": "Your edits do not apply:\n" + "\n".join(errors)})
                         continue
-                    return {"plan": plan.model_dump(), "valid": True,
-                            "patch_errors": errors, **stats}
+
+                    # 2. Static check: did the edits introduce a syntax error or an undefined
+                    #    name (e.g. a missing import)? Warn once; if the model submits the same
+                    #    edits again, it is sure, so accept them.
+                    problems = [] if errors else static_problems(changed)
+                    if problems and step < max_steps and edits != warned_edits:
+                        warned_edits = edits
+                        stats["check_retries"] += 1
+                        results.append({"type": "tool_result", "tool_use_id": block.id, "is_error": True,
+                                        "content": "A static check found problems your edits introduce:\n"
+                                                   + "\n".join(problems)
+                                                   + "\nFix them (for example, add the missing import) and "
+                                                     "submit again. If you are sure a flagged name exists "
+                                                     "at runtime, submit the same edits again unchanged."})
+                        continue
+                    return {"plan": plan.model_dump(), "valid": True, "patch_errors": errors,
+                            "check_problems": problems, **stats}
 
                 return {"plan": plan.model_dump(), "valid": True, **stats}
 

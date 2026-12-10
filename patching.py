@@ -11,11 +11,11 @@ with its original line ending.
 from pathlib import Path
 
 
-def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> list[str]:
-    """Apply edits in order. Returns a list of error messages (empty = success).
-    With dry_run=True nothing is written: it only checks the edits would apply."""
+def _simulate(repo_root: str, edits: list[dict]):
+    """Apply edits in memory. Returns (errors, originals, contents, crlf), keyed by path."""
     root = Path(repo_root).resolve()
-    contents: dict[Path, str] = {}   # file -> current text (LF line endings)
+    originals: dict[Path, str] = {}  # file -> text before the edits (LF line endings)
+    contents: dict[Path, str] = {}   # file -> text after the edits so far
     crlf: dict[Path, bool] = {}
     errors = []
 
@@ -34,7 +34,7 @@ def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> lis
             with open(path, encoding="utf-8", newline="") as f:
                 raw = f.read()
             crlf[path] = "\r\n" in raw
-            contents[path] = raw.replace("\r\n", "\n")
+            originals[path] = contents[path] = raw.replace("\r\n", "\n")
 
         old = edit.get("old_text", "").replace("\r\n", "\n")
         new = edit.get("new_text", "").replace("\r\n", "\n")
@@ -50,6 +50,21 @@ def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> lis
             continue
         contents[path] = contents[path].replace(old, new, 1)
 
+    return errors, originals, contents, crlf
+
+
+def preview_edits(repo_root: str, edits: list[dict]) -> tuple[list[str], dict[str, tuple[str, str]]]:
+    """Check edits without writing. Returns (errors, {repo-relative path: (before, after)})."""
+    root = Path(repo_root).resolve()
+    errors, originals, contents, _ = _simulate(repo_root, edits)
+    changed = {str(p.relative_to(root)).replace("\\", "/"): (originals[p], contents[p]) for p in contents}
+    return errors, changed
+
+
+def apply_edits(repo_root: str, edits: list[dict], dry_run: bool = False) -> list[str]:
+    """Apply edits in order. Returns a list of error messages (empty = success).
+    With dry_run=True nothing is written: it only checks the edits would apply."""
+    errors, _, contents, crlf = _simulate(repo_root, edits)
     if errors or dry_run:
         return errors
 
